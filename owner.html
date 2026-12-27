@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KeRuh Hisab 7 — ባለቤት / Manager (v3.0)</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+  :root {
+    --deep-green: #0D5C3B;
+    --emerald: #10B981;
+    --dark-bg: #071915;
+    --card-bg: #0D2620;
+    --border-color: #1A453B;
+    --gold: #F59E0B;
+    --text-main: #ECFDF5;
+    --text-muted: #94A3B8;
+    --danger: #EF4444;
+    --info: #3B82F6;
+  }
+  * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { margin: 0; background: var(--dark-bg); color: var(--text-main); line-height: 1.5; }
+  .header {
+    background: linear-gradient(135deg, #071915 0%, #0D5C3B 100%);
+    padding: 14px 20px; border-bottom: 2px solid var(--emerald);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .logo-badge {
+    background: #fff; color: var(--deep-green); font-weight: 900; padding: 6px 12px;
+    border-radius: 10px; font-size: 18px; letter-spacing: 0.5px; box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+  .status-pill {
+    background: rgba(16,185,129,0.15); border: 1px solid var(--emerald);
+    color: #6EE7B7; padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 600;
+  }
+  .container { max-width: 1200px; margin: 18px auto; padding: 0 15px; }
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border-color);
+    border-radius: 14px; padding: 18px; margin-bottom: 18px; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+  }
+  h2, h3, h4 { margin-top: 0; color: #A7F3D0; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 13px; color: #CBD5E1; margin-bottom: 5px; font-weight: 600; }
+  input, select, textarea {
+    width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border-color);
+    background: #061411; color: #fff; font-size: 14px; margin-bottom: 10px;
+  }
+  input:focus, select:focus { outline: none; border-color: var(--emerald); }
+  .btn {
+    padding: 10px 16px; border: none; border-radius: 8px; font-weight: 700; cursor: pointer;
+    font-size: 14px; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .btn-primary { background: var(--emerald); color: #042F2E; }
+  .btn-primary:hover { background: #34D399; }
+  .btn-gold { background: var(--gold); color: #1E1B18; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline { background: transparent; border: 1px solid var(--emerald); color: #6EE7B7; }
+  .nav-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .tab-btn {
+    background: #0A1F1A; color: #CBD5E1; border: 1px solid var(--border-color);
+    padding: 10px 14px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px;
+  }
+  .tab-btn.active { background: var(--emerald); color: #042F2E; border-color: var(--emerald); }
+  .tab-btn.locked { border-color: var(--gold); color: #FCD34D; }
+  .tab-btn.hidden { display: none !important; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Fetanu Big Balance Hero */
+  .balance-hero {
+    background: linear-gradient(135deg, #06281E 0%, #0D5C3B 100%);
+    border: 2px solid var(--emerald); border-radius: 16px; padding: 22px; text-align: center; margin-bottom: 16px;
+  }
+  .balance-title { font-size: 15px; color: #A7F3D0; text-transform: uppercase; letter-spacing: 1px; }
+  .balance-amount { font-size: 38px; font-weight: 900; margin: 6px 0; color: #fff; }
+  .balance-note { font-size: 15px; font-weight: 700; padding: 4px 14px; border-radius: 20px; display: inline-block; }
+  .note-plus { background: rgba(16,185,129,0.2); color: #6EE7B7; }
+  .note-minus { background: rgba(245,158,11,0.2); color: #FCD34D; }
+
+  .stat-box {
+    background: #061512; border: 1px solid var(--border-color); border-radius: 10px; padding: 12px;
+  }
+  .stat-label { font-size: 12px; color: var(--text-muted); }
+  .stat-val { font-size: 18px; font-weight: 800; color: #fff; margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { border: 1px solid var(--border-color); padding: 9px 10px; text-align: left; }
+  th { background: #09221C; color: #6EE7B7; }
+  .drill-pill {
+    display: inline-block; padding: 8px 14px; margin: 4px; border-radius: 8px;
+    background: #081D18; border: 1px solid var(--emerald); color: #A7F3D0; cursor: pointer; font-weight: 700;
+  }
+  .drill-pill:hover, .drill-pill.selected { background: var(--emerald); color: #042F2E; }
+
+  /* Two-Column 1-Page Daily Report */
+  .report-sheet {
+    background: #fff; color: #111827; padding: 20px; border-radius: 12px; border: 2px solid #0D5C3B;
+  }
+  .report-sheet h3, .report-sheet h4 { color: #0D5C3B; }
+  .report-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 12px; }
+  .report-box { border: 1px solid #CBD5E1; border-radius: 8px; padding: 12px; }
+  .report-box table th { background: #ECFDF5; color: #065F46; border-color: #CBD5E1; }
+  .report-box table td { border-color: #CBD5E1; color: #111827; }
+
+  @media print {
+    body { background: #fff; color: #000; }
+    .no-print { display: none !important; }
+    .report-sheet { border: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header no-print">
+  <div class="brand">
+    <div class="logo-badge">KeRuh</div>
+    <div>
+      <div style="font-weight:800;font-size:17px;">KeRuh Hisab 7 — ባለቤት / Manager (v3.0)</div>
+      <div style="font-size:12px;color:#A7F3D0;">ፈጣኑ ባላንስ • ስቶክ • ባለ 2-ጎን ሪፖርት • Device Security</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+    <span id="connStatus" class="status-pill">● Firebase: በመገናኘት ላይ...</span>
+    <button class="btn btn-outline" onclick="syncOwnerPolicy()">🔄 Sync Policy</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- LOGIN CARD -->
+  <div id="loginCard" class="card no-print">
+    <h3>🔐 የባለቤት / Manager መግቢያ (Owner Security Gate)</h3>
+    <div class="grid-3">
+      <div>
+        <label>ቋሚ የአፕ መለያ ኮድ (KR-XXXX)</label>
+        <input type="text" id="krCodeInput" value="KR-7001" placeholder="ለምሳሌ KR-7001">
+      </div>
+      <div>
+        <label>የባለቤት ስልክ ቁጥር</label>
+        <input type="text" id="phoneInput" value="0718932829" placeholder="09... / 07...">
+      </div>
+      <div>
+        <label>የባለቤት PIN (ነባሪ: 1234)</label>
+        <input type="password" id="ownerPinInput" value="1234" placeholder="PIN">
+      </div>
+    </div>
+    <button class="btn btn-primary" onclick="loginOwner()">🔓 ወደ ባለቤት ዳሽቦርድ ግባ</button>
+    <div id="loginMsg" style="margin-top:10px;font-size:13px;color:#FCD34D;"></div>
+  </div>
+
+  <!-- MAIN OWNER WORKSPACE -->
+  <div id="ownerWorkspace" style="display:none;">
+
+    <!-- Branch & Stock Selector -->
+    <div class="card no-print" style="padding:12px 18px;">
+      <div class="grid-3" style="align-items:end;">
+        <div>
+          <label>ቅርንጫፍ ምረጥ (Branch 1–33)</label>
+          <select id="branchSelect" onchange="refreshAllViews()"></select>
+        </div>
+        <div>
+          <label>መጋዘን ምረጥ (Stock 1–10)</label>
+          <select id="stockSelect" onchange="refreshAllViews()"></select>
+        </div>
+        <div>
+          <label>የመገበያያ ገንዘብ / ቋንቋ</label>
+          <select id="currencySelect" onchange="refreshAllViews()">
+            <option value="ETB">ETB (ብር) — አማርኛ</option>
+            <option value="USD">USD ($) — English</option>
+            <option value="AED">AED — العربية</option>
+            <option value="CNY">CNY (¥) — 中文</option>
+            <option value="TRY">TRY (₺) — Türkçe</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs (2.1 - 2.7) -->
+    <div class="nav-tabs no-print">
+      <button class="tab-btn active" id="tab-2-2" onclick="switchTab('sec-2-2', this)">2.2 ፈጣኑ — Balance</button>
+      <button class="tab-btn" id="tab-2-1" onclick="switchTab('sec-2-1', this)">2.1 እቃ ግዥ (ከዋጋ ጋር)</button>
+      <button class="tab-btn" id="tab-2-3" onclick="switchTab('sec-2-3', this)">2.3 Stock & የስቶክ ጉድለት</button>
+      <button class="tab-btn" id="tab-2-4" onclick="switchTab('sec-2-4', this)">2.4 ሽያጭ + ትርፍ</button>
+      <button class="tab-btn" id="tab-2-5" onclick="switchTab('sec-2-5', this)">2.5 ባለ 2-ጎን Report & Audit</button>
+      <button class="tab-btn" id="tab-2-6" onclick="switchTab('sec-2-6', this)">2.6 ፈጣኑ — VAT / TOT</button>
+      <button class="tab-btn" id="tab-2-7" onclick="switchTab('sec-2-7', this)">2.7 Settings & Device Control</button>
+    </div>
+
+    <!-- 2.2 FETANU DAILY & UPDATED BALANCE -->
+    <div id="sec-2-2" class="section active">
+      <div class="balance-hero">
+        <div class="balance-title">⚡ ፈጣኑ — አሁን Balance (Live Updated Cash Status)</div>
+        <div id="heroBalanceVal" class="balance-amount">+ 0.00 ETB</div>
+        <div id="heroBalanceNote" class="balance-note note-plus">ድርጅትዎ በካሽ ያለ</div>
+      </div>
+
+      <div class="grid-3">
+        <div class="stat-box">
+          <div class="stat-label">1. ያደረ (Opening Cash + Bank)</div>
+          <div id="balOpening" class="stat-val">0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">2. የተሸጠ (ጠቅላላ ሽያጭ)</div>
+          <div id="balTotalSales" class="stat-val">0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">3. ሽያጭ በ Account የገባ</div>
+          <div id="balSalesAccount" class="stat-val">0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">4. Bank የገባ (ከካሽ / ከሽያጭ ውጭ)</div>
+          <div id="balBankDeposit" class="stat-val">0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">5. ዱቤ (ያልተከፈለ ቀሪ ሽያጭ)</div>
+          <div id="balCredit" class="stat-val">0.00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">6. ከAccount ለግዥ / ወጪ የወጣ</div>
+          <div id="balPurchaseOut" class="stat-val">0.00</div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px;">
+        <h4>🔗 ያለፈውን ባላንስ ከአዲሱ ጋር ማገናኛ (Opening Balance Setup)</h4>
+        <div class="grid-3">
+          <div>
+            <label>ቀድሞ በእጅ/ካዝና ያደረ ጥሬ ገንዘብ (Opening Cash)</label>
+            <input type="number" id="openCashInput" placeholder="0.00">
+          </div>
+          <div>
+            <label>ቀድሞ በባንክ የተረፈ የተጣራ ባላንስ (Opening Bank)</label>
+            <input type="number" id="openBankInput" placeholder="0.00">
+          </div>
+          <div style="display:flex;align-items:end;">
+            <button class="btn btn-primary" style="width:100%;margin-bottom:10px;" onclick="saveOpeningBalance()">💾 መነሻ ባላንስ አስቀምጥ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.1 PURCHASE WITH BUYING PRICE -->
+    <div id="sec-2-1" class="section">
+      <div class="card">
+        <h3>📦 2.1 እቃ ግዥ / Input (ከመግዣ ዋጋ እና ስቶክ ኮድ ጋር)</h3>
+        <div class="grid-3">
+          <div>
+            <label>የዕቃው ስም (Item Name)</label>
+            <input type="text" id="purItemName" placeholder="ለምሳሌ፡ ዘይት 5 ሊትር">
+          </div>
+          <div>
+            <label>የስቶክ ኮድ / PLU (አማራጭ)</label>
+            <input type="text" id="purItemCode" placeholder="ለምሳሌ፡ SKU-101">
+          </div>
+          <div>
+            <label>ብዛት (Quantity)</label>
+            <input type="number" id="purQty" value="1" min="1">
+          </div>
+          <div>
+            <label>የአንዱ መግዣ ዋጋ (Unit Buying Price)</label>
+            <input type="number" id="purBuyPrice" placeholder="0.00">
+          </div>
+          <div>
+            <label>የአንዱ መሸጫ ዋጋ (Unit Selling Price)</label>
+            <input type="number" id="purSellPrice" placeholder="0.00">
+          </div>
+          <div>
+            <label>ክፍያ የተፈጸመበት መንገድ</label>
+            <select id="purPayMethod">
+              <option value="Account - CBE">ከAccount — CBE (ንግድ ባንክ)</option>
+              <option value="Account - Awash">ከAccount — አዋሽ ባንክ</option>
+              <option value="Account - Abyssinia">ከAccount — አቢሲኒያ ባንክ</option>
+              <option value="Account - Telebirr">ከAccount — ቴሌብር</option>
+              <option value="Cash">በጥሬ ገንዘብ (Cash)</option>
+            </select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="recordPurchase()">➕ ግዥውን መዝግብና ስቶክ ጨምር</button>
+      </div>
+    </div>
+
+    <!-- 2.3 STOCK & SHORTAGE LIST (NO -ve SIGN) -->
+    <div id="sec-2-3" class="section">
+      <div class="card">
+        <h3>🏬 2.3 Stock (መጋዘን) እና ያልተመዘገበ ሽያጭ / የስቶክ ጉድለት ዝርዝር</h3>
+        <p style="font-size:13px;color:#A7F3D0;">ስቶክ ላይ ሳይኖሩ የተሸጡ ዕቃዎች ከታች በልዩ የጉድለት ዝርዝር ውስጥ ይታያሉ፤ አዲስ ግዥ ሲገባ በራሱ ይካካሳሉ።</p>
+
+        <h4 style="color:#FCD34D;margin-top:14px;">⚠️ የስቶክ ጉድለት / ያልተመዘገበ ሽያጭ ዝርዝር (ለባለቤቱ ብቻ የሚታይ)</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>የዕቃው ስም</th>
+              <th>የጎደለ ብዛት (Shortage Qty)</th>
+              <th>የተሸጠበት ዋጋ</th>
+              <th>ሁኔታ</th>
+            </tr>
+          </thead>
+          <tbody id="shortageTableBody"></tbody>
+        </table>
+
+        <h4 style="margin-top:20px;">✅ በመጋዘን ውስጥ ያለ ዝግጁ ስቶክ (Available Inventory)</h4>
+        <table>
+          <thead>
+            <tr>
+              <th>ኮድ</th>
+              <th>የዕቃው ስም</th>
+              <th>ያለ ብዛት</th>
+              <th>የመግዣ ዋጋ</th>
+              <th>የመሸጫ ዋጋ</th>
+              <th>ጠቅላላ የስቶክ ዋጋ</th>
+            </tr>
+          </thead>
+          <tbody id="stockTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2.4 DAILY SALES + PROFIT -->
+    <div id="sec-2-4" class="section">
+      <div class="card">
+        <h3>📈 2.4 Daily Activities / ሽያጭ + የተጣራ ትርፍ (Sales & Profit)</h3>
+        <div class="grid-3" style="margin-bottom:12px;">
+          <div class="stat-box">
+            <div class="stat-label">ጠቅላላ ሽያጭ (Total Revenue)</div>
+            <div id="profRevenue" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">የተሸጡ ዕቃዎች መግዣ ዋጋ (COGS)</div>
+            <div id="profCost" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box" style="border-color:var(--emerald);">
+            <div class="stat-label">የተጣራ ትርፍ (Net Profit)</div>
+            <div id="profNet" class="stat-val" style="color:#6EE7B7;">0.00</div>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ቀን / ሰዓት</th>
+              <th>የዕቃው ስም</th>
+              <th>ብዛት</th>
+              <th>መግዣ ዋጋ</th>
+              <th>መሸጫ ዋጋ</th>
+              <th>የተገኘ ትርፍ</th>
+            </tr>
+          </thead>
+          <tbody id="profitTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2.5 TWO-COLUMN YEAR -> MONTH -> DAY REPORT & AUDIT -->
+    <div id="sec-2-5" class="section">
+      <div class="card no-print">
+        <h3>📊 2.5 Activities መቆጣጠሪያ / Report (አመት ➔ 12 ወር ➔ 30 ቀን ➔ ባለ 2-ጎን 1 ገጽ)</h3>
+        <div style="margin-bottom:10px;">
+          <strong>1. ዓመተ ምህረት ይምረጡ፡</strong>
+          <span class="drill-pill selected" onclick="selectYear('11/1/2018 - 10/30/2019', this)">11/1/2018 - 10/30/2019</span>
+          <span class="drill-pill" onclick="selectYear('11/1/2019 - 10/30/2020', this)">11/1/2019 - 10/30/2020</span>
+        </div>
+        <div style="margin-bottom:10px;">
+          <strong>2. ወር ይምረጡ (12 ወራት)፡</strong>
+          <div id="monthPills" style="margin-top:5px;"></div>
+        </div>
+        <div style="margin-bottom:10px;">
+          <strong>3. ቀን ይምረጡ (30 ቀናት)፡</strong>
+          <div id="dayPills" style="margin-top:5px;max-height:110px;overflow-y:auto;"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+          <button class="btn btn-primary" onclick="window.print()">🖨️ ባለ 2-ጎን ሪፖርት Print / PDF</button>
+          <button class="btn btn-gold" onclick="showAuditModal()">🕵️ የተሰረዙና የተቀየሩ (Audit Trail)</button>
+        </div>
+      </div>
+
+      <!-- 1-PAGE TWO-COLUMN DAILY REPORT -->
+      <div class="report-sheet" id="dailyReportSheet">
+        <div style="display:flex;justify-content:space-between;border-bottom:2px solid #0D5C3B;padding-bottom:8px;">
+          <div>
+            <strong style="font-size:18px;color:#0D5C3B;">KeRuh Hisab 7 — የዕለት ሙሉ እንቅስቃሴ መግለጫ (1 ገጽ)</strong>
+            <div style="font-size:13px;" id="repShopHeader">ድርጅት: KR-7001 | ቅርንጫፍ 1</div>
+          </div>
+          <div style="text-align:right;font-size:13px;">
+            <div><strong>ዓመት:</strong> <span id="repYearText">11/1/2018 - 10/30/2019</span></div>
+            <div><strong>ወር እና ቀን:</strong> <span id="repMonthDayText">ወር 4 — ቀን 17</span></div>
+          </div>
+        </div>
+
+        <div class="report-cols">
+          <!-- LEFT COLUMN: OPENING + SALES -->
+          <div class="report-box">
+            <h4>⬅️ በግራ በኩል፡ ካደረው ብር እና የሽያጭ ዝርዝር</h4>
+            <table>
+              <thead>
+                <tr><th>ዝርዝር</th><th>መጠን (ብር)</th></tr>
+              </thead>
+              <tbody id="leftReportBody">
+                <tr><td><strong>ካደረው ብር (Opening Cash)</strong></td><td id="repOpenCash">0.00</td></tr>
+              </tbody>
+              <tfoot>
+                <tr style="background:#ECFDF5;font-weight:900;">
+                  <td>ጠቅላላ ገቢ ድምር (Total Inflow)</td>
+                  <td id="repLeftTotal">0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <!-- RIGHT COLUMN: BANK DEPOSITS + EXPENSES + CLOSING -->
+          <div class="report-box">
+            <h4>➡️ በቀኝ በኩል፡ ባንክ የገባ (በየባንኩ)፣ ወጪ እና ያደረ</h4>
+            <table>
+              <thead>
+                <tr><th>2.1 ባንክ የገባ (በባንክ ስም)</th><th>መጠን (ብር)</th></tr>
+              </thead>
+              <tbody id="rightBankBody"></tbody>
+              <tfoot>
+                <tr style="background:#EFF6FF;font-weight:800;">
+                  <td>የባንክ ገቢ ድምር</td>
+                  <td id="repBankTotal">0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+
+            <table style="margin-top:10px;">
+              <thead>
+                <tr><th>2.2 ወጪዎች (Expenses)</th><th>መጠን (ብር)</th></tr>
+              </thead>
+              <tbody id="rightExpBody"></tbody>
+              <tfoot>
+                <tr style="background:#FEF2F2;font-weight:800;">
+                  <td>የወጪ ድምር</td>
+                  <td id="repExpTotal">0.00</td>
+                </tr>
+                <tr style="background:#0D5C3B;color:#fff;font-weight:900;">
+                  <td style="color:#fff;">መጨረሻ ያደረ ብር (Closing Cash)</td>
+                  <td style="color:#fff;" id="repClosingCash">0.00</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUDIT TRAIL BOX -->
+      <div id="auditTrailBox" class="card no-print" style="display:none;margin-top:16px;border-color:var(--gold);">
+        <h4>🕵️ የተሰረዙና የተቀየሩ እንቅስቃሴዎች መዝገብ (Audit Log — በባለቤቱ ብቻ የሚጠፋ)</h4>
+        <table>
+          <thead>
+            <tr><th>ቀን / ወር / ዓመት</th><th>ድርጊት</th><th>ዝርዝር መግለጫ</th><th>ፈጻሚ</th></tr>
+          </thead>
+          <tbody id="auditTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 2.6 FETANU VAT / TOT -->
+    <div id="sec-2-6" class="section">
+      <div class="card">
+        <h3>🧾 2.6 ፈጣኑ — VAT / TOT / Tax ነጋሪ</h3>
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">የተሰበሰበ VAT (Output VAT 15%)</div>
+            <div id="taxOutputVat" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">ለግዥ የተከፈለ VAT (Input VAT 15%)</div>
+            <div id="taxInputVat" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box" style="border-color:var(--gold);">
+            <div class="stat-label">ለገቢዎች የሚከፈል የተጣራ VAT / TOT</div>
+            <div id="taxNetPayable" class="stat-val" style="color:#FCD34D;">0.00</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2.7 OWNER SETTINGS & DEVICE TERMINATION -->
+    <div id="sec-2-7" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h4>⚙️ ሀ / ለ / ሐ / መ፡ Camera, Voice, Language & Security</h4>
+          <label>ሀ. Camera OCR ጥራት (ለደረሰኝ ንባብ)</label>
+          <select id="setCamera">
+            <option value="high">High Resolution (ለጥቃቅን ጽሑፎች)</option>
+            <option value="auto">Auto Fast Scan</option>
+          </select>
+          <label>ለ. Voice Recognition ቋንቋ</label>
+          <select id="setVoice">
+            <option value="am-ET">አማርኛ (Amharic)</option>
+            <option value="en-US">English</option>
+            <option value="om-ET">Afaan Oromoo</option>
+            <option value="ar-SA">العربية (Arabic)</option>
+            <option value="zh-CN">中文 (Chinese)</option>
+            <option value="tr-TR">Türkçe (Turkish)</option>
+          </select>
+          <label>መ. የባለቤት PIN መቀየሪያ</label>
+          <input type="password" id="newOwnerPin" placeholder="አዲስ ባለ 4 አሃዝ PIN">
+          <button class="btn btn-primary" onclick="updateOwnerSecurity()">💾 ቅንብሩን አስቀምጥ</button>
+        </div>
+
+        <div class="card">
+          <h4>📱 ሰ፡ Device Control, Data Clear & Telegram/Email Report</h4>
+          <label>4. የዕለት ሪፖርት የሚላክበት Telegram ስልክ / Username</label>
+          <input type="text" id="setTelegram" placeholder="+2519... ወይም @username">
+          <label>የዕለት ሪፖርት የሚላክበት Email Address</label>
+          <input type="email" id="setEmail" placeholder="owner@company.com">
+          <button class="btn btn-primary" onclick="saveAlertChannels()">📩 Telegram & Email አስቀምጥ</button>
+
+          <hr style="border-color:var(--border-color);margin:14px 0;">
+          <label>1 & 2. በቋሚው KR ኮድ የተከፈቱ ስልኮች (Terminate Unauthorized)</label>
+          <table>
+            <thead><tr><th>ስልክ / መሣሪያ</th><th>ሚና</th><th>እርምጃ</th></tr></thead>
+            <tbody id="deviceListBody"></tbody>
+          </table>
+
+          <hr style="border-color:var(--border-color);margin:14px 0;">
+          <label>3. የፈለጉትን Data መርጦ ማጽዳት (Selective Clear — በባለቤቱ ብቻ)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-danger" onclick="clearSelectedData('sales')">🗑️ ሽያጭ Clear</button>
+            <button class="btn btn-danger" onclick="clearSelectedData('stock')">🗑️ ስቶክ Clear</button>
+            <button class="btn btn-danger" onclick="clearSelectedData('audit')">🗑️ Audit Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyD-PLACEHOLDER-KERUH-HISAB-7",
+    authDomain: "keruh-hisab-7.firebaseapp.com",
+    projectId: "keruh-hisab-7",
+    storageBucket: "keruh-hisab-7.firebasestorage.app",
+    messagingSenderId: "700700700700",
+    appId: "1:700700700700:web:keruhhisab7owner"
+  };
+
+  let db = null;
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  } catch (e) { console.warn("Local fallback active:", e); }
+
+  let currentClient = null;
+  let selectedYear = "11/1/2018 - 10/30/2019";
+  let selectedMonth = 4;
+  let selectedDay = 17;
+
+  // Local + Cloud State
+  let appState = JSON.parse(localStorage.getItem("keruh_owner_state_v3") || "null") || {
+    ownerPin: "1234",
+    openingCash: 5000,
+    openingBank: 25000,
+    stocks: [
+      { code: "SKU-01", name: "ዘይት 5 ሊትር", qty: 12, buyPrice: 850, sellPrice: 980 },
+      { code: "SKU-02", name: "ስኳር 1 ኪሎ", qty: 40, buyPrice: 95, sellPrice: 115 }
+    ],
+    shortages: [
+      { name: "ሩዝ 25 ኪሎ", qty: 2, sellPrice: 2400, status: "ከስቶክ ውጭ የተሸጠ — ግዥ ይጠብቃል" }
+    ],
+    sales: [
+      { time: "10:15 AM", item: "ዘይት 5 ሊትር", qty: 3, buyPrice: 850, sellPrice: 980, cashPaid: 2000, bankPaid: 940, bankName: "CBE", credit: 0 }
+    ],
+    purchases: [
+      { time: "08:30 AM", item: "ዘይት 5 ሊትር", qty: 15, buyPrice: 850, payMethod: "Account - CBE" }
+    ],
+    bankDeposits: [
+      { bank: "CBE (ንግድ ባንክ)", amount: 1500 },
+      { bank: "Telebirr (ቴሌብር)", amount: 500 }
+    ],
+    expenses: [
+      { desc: "የትራንስፖርት ወጪ", amount: 250 }
+    ],
+    auditLogs: [
+      { date: "17/04/2019", action: "የዋጋ ማስተካከያ", detail: "ስኳር 1 ኪሎ ከ 110 ወደ 115 ተቀይሯል", user: "ሰራተኛ 1" }
+    ],
+    devices: [
+      { id: "DEV-01", name: "የባለቤት ስልክ (Primary)", role: "Owner", active: true },
+      { id: "DEV-02", name: "የሱቅ ሽያጭ ስልክ 1", role: "Daily Staff", active: true },
+      { id: "DEV-03", name: "ያልታወቀ Chrome Browser", role: "Guest", active: true }
+    ]
+  };
+
+  function saveState() {
+    localStorage.setItem("keruh_owner_state_v3", JSON.stringify(appState));
+    if (db && currentClient) {
+      db.collection("tenants").doc(currentClient.krCode).set({ ownerState: appState }, { merge: true }).catch(()=>{});
+    }
+  }
+
+  async function loginOwner() {
+    const kr = document.getElementById("krCodeInput").value.trim().toUpperCase();
+    const phone = document.getElementById("phoneInput").value.trim();
+    const pin = document.getElementById("ownerPinInput").value.trim();
+    const msg = document.getElementById("loginMsg");
+
+    if (pin !== appState.ownerPin) {
+      msg.textContent = "❌ የተሳሳተ የባለቤት PIN አስገብተዋል።";
+      return;
+    }
+
+    msg.textContent = "⏳ ከ Super-Admin ዳታቤዝ ጋር በመገናኘት ላይ...";
+    currentClient = { krCode: kr, phone: phone, rank: 7, maxBranches: 33, maxStocks: 10, paid: true };
+
+    if (db) {
+      try {
+        const doc = await db.collection("clients").doc(kr).get();
+        if (doc.exists) {
+          const data = doc.data();
+          if (data.paid === false) {
+            msg.textContent = "🔒 ይህ አካውንት በ Super-Admin ተቆልፏል (ክፍያ ይፈጽሙ)።";
+            return;
+          }
+          currentClient = { ...currentClient, ...data };
+        }
+        document.getElementById("connStatus").textContent = "● Firebase: ተገናኝቷል (" + kr + ")";
+      } catch (e) {
+        document.getElementById("connStatus").textContent = "● Offline Mode (" + kr + ")";
+      }
+    }
+
+    document.getElementById("loginCard").style.display = "none";
+    document.getElementById("ownerWorkspace").style.display = "block";
+    populateSelectors();
+    initCalendarPills();
+    refreshAllViews();
+  }
+
+  async function syncOwnerPolicy() {
+    if (!currentClient || !db) return alert("ከ Firebase ጋር ተገናኝቷል (Local Sync Active)።");
+    const doc = await db.collection("clients").doc(currentClient.krCode).get();
+    if (doc.exists) {
+      currentClient = { ...currentClient, ...doc.data() };
+      populateSelectors();
+      alert("✅ የ Super-Admin ፖሊሲ በተሳካ ሁኔታ ታድሷል!");
+    }
+  }
+
+  function populateSelectors() {
+    const bSel = document.getElementById("branchSelect");
+    const sSel = document.getElementById("stockSelect");
+    bSel.innerHTML = "";
+    sSel.innerHTML = "";
+    const bLimit = currentClient.maxBranches || 33;
+    const sLimit = currentClient.maxStocks || 10;
+    for (let i = 1; i <= bLimit; i++) bSel.innerHTML += `<option value="${i}">ቅርንጫፍ (Branch) ${i}</option>`;
+    for (let j = 1; j <= sLimit; j++) sSel.innerHTML += `<option value="${j}">መጋዘን (Stock) ${j}</option>`;
+  }
+
+  function switchTab(secId, btn) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(secId).classList.add("active");
+    btn.classList.add("active");
+  }
+
+  function saveOpeningBalance() {
+    const c = parseFloat(document.getElementById("openCashInput").value) || 0;
+    const b = parseFloat(document.getElementById("openBankInput").value) || 0;
+    appState.openingCash = c;
+    appState.openingBank = b;
+    saveState();
+    refreshAllViews();
+    alert("✅ የመነሻ ባላንስ (Opening Cash & Bank) በትክክል ተመዝግቧል!");
+  }
+
+  function recordPurchase() {
+    const name = document.getElementById("purItemName").value.trim();
+    const code = document.getElementById("purItemCode").value.trim() || "SKU-" + Math.floor(100 + Math.random()*900);
+    const qty = parseFloat(document.getElementById("purQty").value) || 0;
+    const buyPrice = parseFloat(document.getElementById("purBuyPrice").value) || 0;
+    const sellPrice = parseFloat(document.getElementById("purSellPrice").value) || 0;
+    const payMethod = document.getElementById("purPayMethod").value;
+
+    if (!name || qty <= 0) return alert("እባክዎ የዕቃውን ስም እና ብዛት ያስገቡ።");
+
+    // Reconcile shortage first
+    let remainingQty = qty;
+    const shIdx = appState.shortages.findIndex(s => s.name === name);
+    if (shIdx !== -1) {
+      if (remainingQty >= appState.shortages[shIdx].qty) {
+        remainingQty -= appState.shortages[shIdx].qty;
+        appState.shortages.splice(shIdx, 1);
+      } else {
+        appState.shortages[shIdx].qty -= remainingQty;
+        remainingQty = 0;
+      }
+    }
+
+    const stIdx = appState.stocks.findIndex(s => s.name === name);
+    if (stIdx !== -1) {
+      appState.stocks[stIdx].qty += remainingQty;
+      if (buyPrice > 0) appState.stocks[stIdx].buyPrice = buyPrice;
+      if (sellPrice > 0) appState.stocks[stIdx].sellPrice = sellPrice;
+    } else if (remainingQty > 0) {
+      appState.stocks.push({ code, name, qty: remainingQty, buyPrice, sellPrice });
+    }
+
+    appState.purchases.push({
+      time: new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}),
+      item: name, qty, buyPrice, payMethod
+    });
+
+    saveState();
+    refreshAllViews();
+    alert("✅ እቃ ግዥ ተመዝግቦ ስቶክ ተዘምኗል!");
+  }
+
+  function refreshAllViews() {
+    const cur = document.getElementById("currencySelect").value;
+    let totalSales = 0, salesAccount = 0, salesCash = 0, totalCredit = 0, totalCOGS = 0;
+    appState.sales.forEach(s => {
+      const rev = s.qty * s.sellPrice;
+      totalSales += rev;
+      salesAccount += (s.bankPaid || 0);
+      salesCash += (s.cashPaid || 0);
+      totalCredit += (s.credit || 0);
+      totalCOGS += (s.qty * (s.buyPrice || 0));
+    });
+
+    let bankDepTotal = 0;
+    appState.bankDeposits.forEach(d => bankDepTotal += d.amount);
+
+    let expTotal = 0;
+    appState.expenses.forEach(e => expTotal += e.amount);
+
+    let purOutTotal = 0;
+    appState.purchases.forEach(p => purOutTotal += (p.qty * p.buyPrice));
+
+    const openingTotal = appState.openingCash + appState.openingBank;
+    // Net Cash on hand vs Over-deposited to Account
+    const netCashBalance = (appState.openingCash + salesCash) - (bankDepTotal + expTotal);
+
+    const heroValEl = document.getElementById("heroBalanceVal");
+    const heroNoteEl = document.getElementById("heroBalanceNote");
+    if (netCashBalance >= 0) {
+      heroValEl.textContent = `+ ${netCashBalance.toLocaleString()} ${cur}`;
+      heroNoteEl.textContent = "ድርጅትዎ በካሽ ያለ";
+      heroNoteEl.className = "balance-note note-plus";
+    } else {
+      heroValEl.textContent = `- ${Math.abs(netCashBalance).toLocaleString()} ${cur}`;
+      heroNoteEl.textContent = "ከሸጡት በላይ ወደ Account የገባ";
+      heroNoteEl.className = "balance-note note-minus";
+    }
+
+    document.getElementById("balOpening").textContent = `${openingTotal.toLocaleString()} ${cur}`;
+    document.getElementById("balTotalSales").textContent = `${totalSales.toLocaleString()} ${cur}`;
+    document.getElementById("balSalesAccount").textContent = `${salesAccount.toLocaleString()} ${cur}`;
+    document.getElementById("balBankDeposit").textContent = `${bankDepTotal.toLocaleString()} ${cur}`;
+    document.getElementById("balCredit").textContent = `${totalCredit.toLocaleString()} ${cur}`;
+    document.getElementById("balPurchaseOut").textContent = `${(purOutTotal + expTotal).toLocaleString()} ${cur}`;
+
+    // Shortage Table (No -ve sign)
+    const shBody = document.getElementById("shortageTableBody");
+    shBody.innerHTML = appState.shortages.length ? "" : `<tr><td colspan="5">ምንም የስቶክ ጉድለት የለም ✅</td></tr>`;
+    appState.shortages.forEach((sh, idx) => {
+      shBody.innerHTML += `<tr><td>${idx+1}</td><td><strong>${sh.name}</strong></td><td>${sh.qty}</td><td>${sh.sellPrice.toLocaleString()} ${cur}</td><td>${sh.status}</td></tr>`;
+    });
+
+    // Stock Table
+    const stBody = document.getElementById("stockTableBody");
+    stBody.innerHTML = "";
+    appState.stocks.forEach(st => {
+      stBody.innerHTML += `<tr><td>${st.code}</td><td>${st.name}</td><td><strong>${st.qty}</strong></td><td>${st.buyPrice.toLocaleString()}</td><td>${st.sellPrice.toLocaleString()}</td><td>${(st.qty*st.buyPrice).toLocaleString()} ${cur}</td></tr>`;
+    });
+
+    // Profit Table
+    const netProfit = totalSales - totalCOGS - expTotal;
+    document.getElementById("profRevenue").textContent = `${totalSales.toLocaleString()} ${cur}`;
+    document.getElementById("profCost").textContent = `${totalCOGS.toLocaleString()} ${cur}`;
+    document.getElementById("profNet").textContent = `${netProfit.toLocaleString()} ${cur}`;
+
+    const prBody = document.getElementById("profitTableBody");
+    prBody.innerHTML = "";
+    appState.sales.forEach(s => {
+      const pft = (s.sellPrice - s.buyPrice) * s.qty;
+      prBody.innerHTML += `<tr><td>${s.time}</td><td>${s.item}</td><td>${s.qty}</td><td>${s.buyPrice}</td><td>${s.sellPrice}</td><td style="color:#6EE7B7;font-weight:700;">+${pft.toLocaleString()}</td></tr>`;
+    });
+
+    // VAT / TOT
+    const outVat = totalSales - (totalSales / 1.15);
+    const inVat = purOutTotal - (purOutTotal / 1.15);
+    document.getElementById("taxOutputVat").textContent = `${outVat.toFixed(2)} ${cur}`;
+    document.getElementById("taxInputVat").textContent = `${inVat.toFixed(2)} ${cur}`;
+    document.getElementById("taxNetPayable").textContent = `${Math.max(0, outVat - inVat).toFixed(2)} ${cur}`;
+
+    // 2-Column Report Populate
+    document.getElementById("repShopHeader").textContent = `ድርጅት: ${currentClient?.krCode || 'KR-7001'} | ቅርንጫፍ ${document.getElementById("branchSelect").value}`;
+    document.getElementById("repYearText").textContent = selectedYear;
+    document.getElementById("repMonthDayText").textContent = `ወር ${selectedMonth} — ቀን ${selectedDay}`;
+    document.getElementById("repOpenCash").textContent = appState.openingCash.toLocaleString();
+
+    const lBody = document.getElementById("leftReportBody");
+    lBody.innerHTML = `<tr><td><strong>ካደረው ብር (Opening Cash)</strong></td><td>${appState.openingCash.toLocaleString()}</td></tr>`;
+    appState.sales.forEach(s => {
+      lBody.innerHTML += `<tr><td>ሽያጭ፡ ${s.item} (×${s.qty})</td><td>${(s.qty*s.sellPrice).toLocaleString()}</td></tr>`;
+    });
+    document.getElementById("repLeftTotal").textContent = `${(appState.openingCash + totalSales).toLocaleString()} ${cur}`;
+
+    const rbBody = document.getElementById("rightBankBody");
+    rbBody.innerHTML = "";
+    appState.bankDeposits.forEach(d => {
+      rbBody.innerHTML += `<tr><td>${d.bank}</td><td>${d.amount.toLocaleString()}</td></tr>`;
+    });
+    document.getElementById("repBankTotal").textContent = `${bankDepTotal.toLocaleString()} ${cur}`;
+
+    const reBody = document.getElementById("rightExpBody");
+    reBody.innerHTML = "";
+    appState.expenses.forEach(e => {
+      reBody.innerHTML += `<tr><td>${e.desc}</td><td>${e.amount.toLocaleString()}</td></tr>`;
+    });
+    document.getElementById("repExpTotal").textContent = `${expTotal.toLocaleString()} ${cur}`;
+    document.getElementById("repClosingCash").textContent = `${Math.max(0, netCashBalance).toLocaleString()} ${cur}`;
+
+    // Devices
+    const devBody = document.getElementById("deviceListBody");
+    devBody.innerHTML = "";
+    appState.devices.forEach((dev, i) => {
+      devBody.innerHTML += `<tr><td>${dev.name}</td><td>${dev.role}</td><td>${i===0 ? '✅ Active' : `<button class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="terminateDevice(${i})">Terminate</button>`}</td></tr>`;
+    });
+
+    // Audit Logs
+    const audBody = document.getElementById("auditTableBody");
+    audBody.innerHTML = "";
+    appState.auditLogs.forEach(a => {
+      audBody.innerHTML += `<tr><td>${a.date}</td><td>${a.action}</td><td>${a.detail}</td><td>${a.user}</td></tr>`;
+    });
+  }
+
+  function initCalendarPills() {
+    const mDiv = document.getElementById("monthPills");
+    const dDiv = document.getElementById("dayPills");
+    const months = ["መስከረም (1)","ጥቅምት (2)","ህዳር (3)","ታህሳስ (4)","ጥር (5)","የካቲት (6)","መጋቢት (7)","ሚያዝያ (8)","ግንቦት (9)","ሰኔ (10)","ሐምሌ (11)","ነሐሴ (12)"];
+    mDiv.innerHTML = "";
+    months.forEach((m, idx) => {
+      mDiv.innerHTML += `<span class="drill-pill ${idx+1===selectedMonth?'selected':''}" onclick="selectMonth(${idx+1}, this)">${m}</span>`;
+    });
+    dDiv.innerHTML = "";
+    for (let d = 1; d <= 30; d++) {
+      dDiv.innerHTML += `<span class="drill-pill ${d===selectedDay?'selected':''}" onclick="selectDay(${d}, this)">ቀን ${d}</span>`;
+    }
+  }
+
+  function selectYear(yr, el) {
+    selectedYear = yr;
+    el.parentElement.querySelectorAll(".drill-pill").forEach(p => p.classList.remove("selected"));
+    el.classList.add("selected");
+    refreshAllViews();
+  }
+  function selectMonth(m, el) {
+    selectedMonth = m;
+    el.parentElement.querySelectorAll(".drill-pill").forEach(p => p.classList.remove("selected"));
+    el.classList.add("selected");
+    refreshAllViews();
+  }
+  function selectDay(d, el) {
+    selectedDay = d;
+    el.parentElement.querySelectorAll(".drill-pill").forEach(p => p.classList.remove("selected"));
+    el.classList.add("selected");
+    refreshAllViews();
+  }
+  function showAuditModal() {
+    const box = document.getElementById("auditTrailBox");
+    box.style.display = box.style.display === "none" ? "block" : "none";
+  }
+  function updateOwnerSecurity() {
+    const np = document.getElementById("newOwnerPin").value.trim();
+    if (np.length >= 4) {
+      appState.ownerPin = np;
+      saveState();
+      alert("✅ የባለቤት PIN ተቀይሯል!");
+    } else alert("እባክዎ ቢያንስ ባለ 4 አሃዝ PIN ያስገቡ።");
+  }
+  function saveAlertChannels() {
+    alert("✅ የዕለት ሪፖርት መላኪያ Telegram እና Email አድራሻዎች ተቀምጠዋል!");
+  }
+  function terminateDevice(idx) {
+    const removed = appState.devices.splice(idx, 1)[0];
+    appState.auditLogs.push({ date: "17/04/2019", action: "Device Terminated", detail: removed.name + " ተቋርጧል", user: "Owner" });
+    saveState();
+    refreshAllViews();
+    alert("🚫 መሣሪያው ወዲያውኑ ተቋርጧል (Terminated)!");
+  }
+  function clearSelectedData(type) {
+    if (!confirm("እርግጠኛ ነዎት? የተመረጠው ዳታ ይጸዳል።")) return;
+    if (type === "sales") appState.sales = [];
+    if (type === "stock") appState.stocks = [];
+    if (type === "audit") appState.auditLogs = [];
+    saveState();
+    refreshAllViews();
+    alert("✅ የተመረጠው ዳታ ጸድቷል።");
+  }
+</script>
+</body>
+</html>

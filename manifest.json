@@ -1,0 +1,18 @@
+{
+  "name": "KeRuh Hisab 7",
+  "short_name": "KeRuh 7",
+  "description": "Global Enterprise Business & Financial Management System",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#064E3B",
+  "theme_color": "#064E3B",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135706.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

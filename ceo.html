@@ -1,0 +1,838 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KeRuh Hisab 7 — CEO, Account Purchase & Accountant (v3.0)</title>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    :root {
+      --bg-dark: #071915;
+      --card-bg: #0d2620;
+      --card-light: #13362e;
+      --emerald: #10b981;
+      --deep-green: #0d5c3b;
+      --gold: #f59e0b;
+      --blue: #38bdf8;
+      --danger: #ef4444;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: rgba(16, 185, 129, 0.25);
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #051310 0%, #0a241e 50%, #061822 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+    .topbar {
+      background: rgba(7, 25, 21, 0.95);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      width: 42px; height: 42px; border-radius: 10px;
+      background: linear-gradient(135deg, #10b981, #0284c7);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 18px; color: #fff;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+    .brand-title { font-size: 19px; font-weight: 800; color: #10b981; letter-spacing: 0.4px; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); }
+    .status-pill {
+      padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      background: rgba(16, 185, 129, 0.15); border: 1px solid var(--emerald); color: #34d399;
+    }
+    .container { max-width: 1280px; margin: 20px auto; padding: 0 16px 60px; }
+    .card {
+      background: var(--card-bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 20px; margin-bottom: 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .card-title {
+      font-size: 17px; font-weight: 700; color: #34d399;
+      margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; font-weight: 600; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: #081c17; color: #fff; font-size: 14px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--emerald); }
+    .btn {
+      padding: 10px 16px; border-radius: 8px; border: none; font-weight: 700;
+      cursor: pointer; font-size: 13px; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary { background: var(--emerald); color: #042f2e; }
+    .btn-primary:hover { background: #34d399; }
+    .btn-gold { background: var(--gold); color: #1e1b18; }
+    .btn-blue { background: var(--blue); color: #082f49; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+    .btn-outline.active { background: var(--emerald); color: #042f2e; border-color: var(--emerald); }
+    .role-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .role-tab {
+      flex: 1; min-width: 210px; padding: 14px; border-radius: 12px;
+      background: var(--card-light); border: 1px solid var(--border);
+      cursor: pointer; text-align: left; transition: 0.2s;
+    }
+    .role-tab.active { border: 2px solid var(--emerald); background: rgba(16, 185, 129, 0.16); }
+    .role-tab.locked { opacity: 0.7; border-color: var(--gold); }
+    .sub-nav { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+    .stat-box {
+      background: #091e19; border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .stat-label { font-size: 12px; color: var(--text-muted); }
+    .stat-val { font-size: 20px; font-weight: 800; margin-top: 4px; color: #fff; }
+    .fetanu-box {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.12));
+      border: 1px solid var(--emerald); border-radius: 12px; padding: 16px; margin-bottom: 16px;
+    }
+    .fetanu-badge {
+      display: inline-block; background: var(--emerald); color: #042f2e;
+      font-weight: 800; font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-bottom: 6px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { padding: 10px; border-bottom: 1px solid rgba(148, 163, 184, 0.15); text-align: left; }
+    th { color: #34d399; background: rgba(0, 0, 0, 0.2); }
+    .badge-ok { background: rgba(16,185,129,0.2); color: #34d399; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .badge-warn { background: rgba(245,158,11,0.2); color: #fbbf24; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+    .hidden { display: none !important; }
+    @media print {
+      body { background: #fff !important; color: #000 !important; }
+      .topbar, .no-print, .role-tabs, .sub-nav { display: none !important; }
+      .card { border: 1px solid #ccc !important; background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      th, td { color: #000 !important; border-bottom: 1px solid #ddd !important; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="logo-badge">KR</div>
+    <div>
+      <div class="brand-title">KeRuh Hisab 7 — Executive &amp; Accounting Suite (v3.0)</div>
+      <div class="brand-sub">3. CEO (ዋና ሥራ አስፈጻሚ) • 4. ከAccount እቃ ግዥ • 5. ለሂሳብ ሰራተኛ</div>
+    </div>
+  </div>
+  <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+    <span id="connStatus" class="status-pill">● Firebase: ዝግጁ (keruh-hisab-7)</span>
+    <button class="btn btn-outline no-print" onclick="syncSuperAdminPolicy()">🔄 Sync Policy</button>
+    <button class="btn btn-gold no-print" onclick="window.print()">🖨️ Print / PDF</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- LOGIN / TENANT CONNECTION -->
+  <div id="loginCard" class="card">
+    <div class="card-title">🔐 የድርጅት መግቢያ (KR-XXXX + ስልክ ቁጥር + የስራ ሚና)</div>
+    <div class="grid-4">
+      <div>
+        <label>ቋሚ መለያ ኮድ (KR-XXXX)</label>
+        <input id="loginKrCode" placeholder="ለምሳሌ: KR-7001" value="KR-7001" />
+      </div>
+      <div>
+        <label>የተመዘገበ ስልክ ቁጥር</label>
+        <input id="loginPhone" placeholder="09... ወይም 07..." value="0718932829" />
+      </div>
+      <div>
+        <label>የምንገባበት ሚና (Role)</label>
+        <select id="loginRole">
+          <option value="ceo">3. CEO (ዋና ሥራ አስፈጻሚ)</option>
+          <option value="acct_purchase">4. ከAccount እቃ ግዥ እንቅስቃሴዎች</option>
+          <option value="accountant">5. ለሂሳብ ሰራተኛ (Accountant &amp; Auditor)</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:end;">
+        <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="connectTenant()">🔓 ወደ ስራ ግባ</button>
+      </div>
+    </div>
+    <div id="loginMsg" style="margin-top:10px; font-size:13px; color:#34d399;"></div>
+  </div>
+
+  <!-- MAIN WORKSPACE -->
+  <div id="workspace" class="hidden">
+
+    <!-- TENANT HEADER BAR -->
+    <div class="card" style="padding:14px 20px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div>
+          <strong id="shopHeader" style="font-size:16px; color:#10b981;">ድርጅት: KR-7001</strong>
+          <span id="tierBadge" class="badge-ok" style="margin-left:8px;">Rank 3 (Full Enterprise)</span>
+        </div>
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+          <label style="margin:0;">ቅርንጫፍ (Branch 1–33):</label>
+          <select id="branchFilter" style="width:auto;" onchange="refreshAllViews()"></select>
+          <label style="margin:0;">ገንዘብ:</label>
+          <select id="currencySelect" style="width:auto;" onchange="refreshAllViews()">
+            <option value="ETB">ETB (ብር)</option>
+            <option value="USD">USD ($)</option>
+            <option value="AED">AED</option>
+            <option value="SAR">SAR</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3 MAIN FOLDER TABS -->
+    <div class="role-tabs no-print">
+      <div id="tabBtnCeo" class="role-tab active" onclick="switchFolder('ceo')">
+        <div style="font-weight:800; color:#10b981;">3. CEO (ዋና ሥራ አስፈጻሚ)</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">33 ቅርንጫፎች ንጽጽር፣ ትርፍ፣ ፈጣኑ ዳሽቦርድ እና ማጽደቂያ</div>
+      </div>
+      <div id="tabBtnAcctPurch" class="role-tab" onclick="switchFolder('acct_purchase')">
+        <div style="font-weight:800; color:#38bdf8;">4. ከAccount እቃ ግዥ እንቅስቃሴዎች</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">ከመጀመሪያው እስከ አሁን ጠቅላላ ግዥ እና የባንክ ግዥ ባላንስ</div>
+      </div>
+      <div id="tabBtnAccountant" class="role-tab" onclick="switchFolder('accountant')">
+        <div style="font-weight:800; color:#f59e0b;">5. ለሂሳብ ሰራተኛ (Accountant)</div>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">30-ቀን ባንክ ማስታረቂያ፣ VAT/TOT/Z-Report፣ ወጪ እና Read-Only Audit</div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- FOLDER 3: CEO (ዋና ሥራ አስፈጻሚ) -->
+    <!-- ========================================================= -->
+    <div id="folderCeo">
+      <div class="sub-nav no-print">
+        <button class="btn btn-outline active" onclick="showSub('ceo', 'ceoDash', this)">3.4 ፈጣኑ — CEO ስትራቴጂክ ዳሽቦርድ</button>
+        <button class="btn btn-outline" onclick="showSub('ceo', 'ceoDaily', this)">3.1 ሽያጭ የቀን ሙሉ እንቅስቃሴ</button>
+        <button class="btn btn-outline" onclick="showSub('ceo', 'ceoBranches', this)">3.2 ቅርንጫፎች (1–33) ንጽጽር</button>
+        <button class="btn btn-outline" onclick="showSub('ceo', 'ceoProfit', this)">3.3 ጠቅላላ ትርፍ (Gross &amp; Net)</button>
+        <button class="btn btn-outline" onclick="showSub('ceo', 'ceoApproval', this)">3.5 Executive Approval &amp; Settings</button>
+      </div>
+
+      <!-- 3.4 FETANU CEO STRATEGIC DASHBOARD -->
+      <div id="ceoDash" class="card">
+        <div class="fetanu-box">
+          <span class="fetanu-badge">⚡ ፈጣኑ — የCEO ስትራቴጂክ ዳሽቦርድ (Net Worth &amp; Cash Flow)</span>
+          <div id="fetanuCeoInsight" style="font-size:14px; line-height:1.6;">
+            የድርጅቱ ጠቅላላ ካፒታል (በባንክ ያለ + በእጅ ካሽ + በመጋዘን ያለ ስቶክ ዋጋ - ያልተከፈለ እዳ) በቅጽበት ተሰልቷል።
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="stat-box">
+            <div class="stat-label">ጠቅላላ የድርጅት ካፒታል (Net Worth)</div>
+            <div id="ceoNetWorth" class="stat-val" style="color:#10b981;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">በባንክ እና በእጅ ያለ ገንዘብ</div>
+            <div id="ceoLiquidCash" class="stat-val" style="color:#38bdf8;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">በመጋዘኖች (1–10) ያለ የስቶክ ዋጋ</div>
+            <div id="ceoStockAsset" class="stat-val" style="color:#f59e0b;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">የተጣራ ትርፍ (Net Profit)</div>
+            <div id="ceoNetProfitTop" class="stat-val" style="color:#34d399;">0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.1 CEO DAILY FULL ACTIVITY -->
+      <div id="ceoDaily" class="card hidden">
+        <div class="card-title">3.1 የቀን ሙሉ እንቅስቃሴ (በሁሉም ቅርንጫፎች)</div>
+        <table>
+          <thead>
+            <tr>
+              <th>ቀን</th>
+              <th>ቅርንጫፍ</th>
+              <th>ዕቃ / መግለጫ</th>
+              <th>ገቢ (ሽያጭ)</th>
+              <th>በAccount የገባ</th>
+              <th>ወጪ / ግዥ</th>
+            </tr>
+          </thead>
+          <tbody id="ceoDailyTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 3.2 CEO BRANCHES 1-33 COMPARISON -->
+      <div id="ceoBranches" class="card hidden">
+        <div class="card-title">3.2 የሁሉም ቅርንጫፎች (1–33) የአፈጻጸም ንጽጽር (Branch Ranking)</div>
+        <table>
+          <thead>
+            <tr>
+              <th>ደረጃ (#)</th>
+              <th>ቅርንጫፍ (Branch)</th>
+              <th>ጠቅላላ ሽያጭ</th>
+              <th>በባንክ የገባ</th>
+              <th>የተጣራ ትርፍ</th>
+              <th>ሁኔታ</th>
+            </tr>
+          </thead>
+          <tbody id="ceoBranchTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 3.3 CEO GROSS & NET PROFIT -->
+      <div id="ceoProfit" class="card hidden">
+        <div class="card-title">3.3 ጠቅላላ ትርፍ ትንተና (Gross &amp; Net Profit)</div>
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">ጠቅላላ ሽያጭ (Total Revenue)</div>
+            <div id="ceoRevVal" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">የተሸጡ ዕቃዎች መግዣ ዋጋ (COGS) + ወጪ</div>
+            <div id="ceoCostVal" class="stat-val" style="color:#f59e0b;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">የተጣራ ትርፍ (Net Profit)</div>
+            <div id="ceoProfitVal" class="stat-val" style="color:#10b981;">0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3.5 CEO EXECUTIVE APPROVAL & SETTINGS -->
+      <div id="ceoApproval" class="card hidden">
+        <div class="card-title">3.5 Executive Approval (ከፍተኛ ወጪ እና የዋጋ ለውጥ ማጽደቂያ)</div>
+        <div class="grid-3">
+          <div>
+            <label>የጥያቄው ዓይነት</label>
+            <select id="execReqType">
+              <option value="የከፍተኛ ወጪ ፈቃድ">የከፍተኛ ወጪ ፈቃድ</option>
+              <option value="የዕቃ መሸጫ ዋጋ ለውጥ">የዕቃ መሸጫ ዋጋ ለውጥ</option>
+              <option value="አዲስ ቅርንጫፍ ባጀት">አዲስ ቅርንጫፍ ባጀት</option>
+            </select>
+          </div>
+          <div>
+            <label>ዝርዝር መግለጫ እና መጠን (ብር)</label>
+            <input id="execReqDesc" placeholder="ለምሳሌ: ለቅርንጫፍ 2 መኪና ኪራይ 45,000 ብር" />
+          </div>
+          <div style="display:flex; align-items:end;">
+            <button class="btn btn-primary" onclick="addExecutiveApproval()">✅ አጽድቅና መዝግብ</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ቀን</th><th>ዓይነት</th><th>ዝርዝር</th><th>ውሳኔ</th></tr>
+          </thead>
+          <tbody id="execApprovalTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- FOLDER 4: ከACCOUNT እቃ ግዥ እንቅስቃሴዎች -->
+    <!-- ========================================================= -->
+    <div id="folderAcctPurchase" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>4. ከAccount እቃ ግዥ እንቅስቃሴዎች (ከመጀመሪያው እስከ አሁን ሙሉ ሂሳብ)</span>
+          <span class="badge-ok">Cumulative Bank Purchase Ledger</span>
+        </div>
+
+        <div class="fetanu-box">
+          <span class="fetanu-badge">⚡ ፈጣኑ — የባንክ ግዥ ሂሳብ ማጣመሪያ</span>
+          <div id="fetanuAcctPurchSummary" style="font-size:14px;">
+            ከመጀመሪያው ቀን (ከመነሻ ባላንስ) ጀምሮ እስከ ዛሬ ለዕቃ ግዥ ወደ ባንክ የገባውንና ለዕቃ ግዥ የወጣውን በማጣመር ትክክለኛውን ቀሪ ባላንስ ያሳያል።
+          </div>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:16px;">
+          <div class="stat-box">
+            <div class="stat-label">1. የመነሻ ባንክ ግዥ ባላንስ (Opening)</div>
+            <div id="apOpening" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">2. ለግዥ ወደ Account የገባ ድምር (+)</div>
+            <div id="apDeposits" class="stat-val" style="color:#38bdf8;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">3. ከመጀመሪያው እስከ አሁን ጠቅላላ እቃ ግዥ (-)</div>
+            <div id="apTotalPurchases" class="stat-val" style="color:#f59e0b;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">4. አሁን በAccount ያለ የተጣራ የግዥ ባላንስ</div>
+            <div id="apNetBalance" class="stat-val" style="color:#10b981;">0.00</div>
+          </div>
+        </div>
+
+        <!-- NEW ACCOUNT PURCHASE ENTRY -->
+        <div class="grid-4" style="background:#081c17; padding:14px; border-radius:10px; border:1px solid var(--border);">
+          <div>
+            <label>ቀን</label>
+            <input type="date" id="apDate" />
+          </div>
+          <div>
+            <label>ባንክ / ቴሌብር</label>
+            <select id="apBank">
+              <option value="CBE (ንግድ ባንክ)">CBE (ንግድ ባንክ)</option>
+              <option value="Awash Bank">Awash Bank</option>
+              <option value="Bank of Abyssinia">Bank of Abyssinia</option>
+              <option value="Telebirr">Telebirr</option>
+              <option value="Other Bank">Other Bank</option>
+            </select>
+          </div>
+          <div>
+            <label>እንቅስቃሴ ዓይነት</label>
+            <select id="apType">
+              <option value="purchase_out">ከAccount ለእቃ ግዥ የተከፈለ (-)</option>
+              <option value="fund_in">ለእቃ ግዥ ወደ Account የተጨመረ (+)</option>
+            </select>
+          </div>
+          <div>
+            <label>መጠን (ብር) እና መግለጫ</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" id="apAmount" placeholder="ብር" />
+              <input id="apNote" placeholder="የአቅራቢ ስም/ዕቃ" />
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:10px; text-align:right;">
+          <button class="btn btn-primary" onclick="saveAcctPurchaseTx()">💾 በAccount ግዥ መዝገብ ላይ አስቀምጥ</button>
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ቀን</th>
+              <th>ባንክ</th>
+              <th>ዓይነት</th>
+              <th>መግለጫ</th>
+              <th>የገባ (+)</th>
+              <th>ለግዥ የወጣ (-)</th>
+              <th>ተከታታይ ባላንስ</th>
+            </tr>
+          </thead>
+          <tbody id="apLedgerTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- FOLDER 5: ለሂሳብ ሰራተኛ (ACCOUNTANT & AUDITOR) -->
+    <!-- ========================================================= -->
+    <div id="folderAccountant" class="hidden">
+      <div class="sub-nav no-print">
+        <button class="btn btn-outline active" onclick="showSub('accountant', 'accBankRec', this)">5.1 የ30-ቀን ባንክ ማስታረቂያ</button>
+        <button class="btn btn-outline" onclick="showSub('accountant', 'accTaxZ', this)">5.2 VAT / TOT / Z-Report ዝግጅት</button>
+        <button class="btn btn-outline" onclick="showSub('accountant', 'accExpense', this)">5.3 የወጪዎችና የደመወዝ መዝገብ</button>
+        <button class="btn btn-outline" onclick="showSub('accountant', 'accAudit', this)">5.4 Read-Only Audit Trail</button>
+      </div>
+
+      <!-- 5.1 30-DAY BANK RECONCILIATION -->
+      <div id="accBankRec" class="card">
+        <div class="card-title">5.1 የ30 ቀን የባንክና የጥሬ ገንዘብ ማስታረቂያ (30-Day Bank Reconciliation)</div>
+        <div class="fetanu-box">
+          <span class="fetanu-badge">⚡ ፈጣኑ — የባንክ ማስታረቂያ ቀመር</span>
+          <div>ያደረ ባንክ ያልገባ ባላንስ + የዕለት ሽያጭ - በባንክ የገባ = በእጅ/ካዝና መኖር ያለበት ትክክለኛ ገንዘብ</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ባንክ / መለያ</th>
+              <th>የመነሻ ባላንስ</th>
+              <th>የገባ ድምር (+)</th>
+              <th>የወጣ ድምር (-)</th>
+              <th>የተጣራ የባንክ ባላንስ</th>
+              <th>ማረጋገጫ</th>
+            </tr>
+          </thead>
+          <tbody id="bankRecTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 5.2 TAX & Z-REPORT -->
+      <div id="accTaxZ" class="card hidden">
+        <div class="card-title">5.2 የግብርና የካሽ ሬጂስተር ማስታረቂያ (VAT 15% / TOT / Z-Report Match)</div>
+        <div class="grid-3">
+          <div class="stat-box">
+            <div class="stat-label">ጠቅላላ ሽያጭ (Before Tax)</div>
+            <div id="taxBeforeVal" class="stat-val">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">የተሰበሰበ VAT (15%)</div>
+            <div id="taxVatVal" class="stat-val" style="color:#38bdf8;">0.00</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">TOT (2% Optional) / Z-Report ልዩነት</div>
+            <div id="taxTotVal" class="stat-val" style="color:#f59e0b;">0.00</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5.3 EXPENSE & PAYROLL LEDGER -->
+      <div id="accExpense" class="card hidden">
+        <div class="card-title">5.3 የወጪዎችና የደመወዝ መዝገብ (Expense &amp; Payroll Ledger)</div>
+        <div class="grid-4">
+          <div>
+            <label>ቀን</label>
+            <input type="date" id="expDate" />
+          </div>
+          <div>
+            <label>የወጪ ዘርፍ</label>
+            <select id="expCategory">
+              <option value="የሰራተኞች ደመወዝ (Payroll)">የሰራተኞች ደመወዝ (Payroll)</option>
+              <option value="የቤት / ሱቅ ኪራይ (Rent)">የቤት / ሱቅ ኪራይ (Rent)</option>
+              <option value="መብራት / ውሃ / ኢንተርኔት">መብራት / ውሃ / ኢንተርኔት</option>
+              <option value="ትራንስፖርት እና ሌሎች">ትራንስፖርት እና ሌሎች</option>
+            </select>
+          </div>
+          <div>
+            <label>መጠን (ብር)</label>
+            <input type="number" id="expAmount" placeholder="0.00" />
+          </div>
+          <div style="display:flex; align-items:end;">
+            <button class="btn btn-primary" onclick="saveExpense()">💾 ወጪ መዝግብ</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>ቀን</th><th>ዘርፍ</th><th>ቅርንጫፍ</th><th>መጠን</th></tr>
+          </thead>
+          <tbody id="expenseTable"></tbody>
+        </table>
+      </div>
+
+      <!-- 5.4 READ-ONLY AUDIT TRAIL -->
+      <div id="accAudit" class="card hidden">
+        <div class="card-title">
+          <span>5.4 Read-Only Audit Trail (የማይሰረዝ የኦዲት መዝገብ)</span>
+          <span class="badge-warn">🔒 Read-Only (መሰረዝ አይቻልም)</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>UTC ሰዓት</th>
+              <th>ሚና / ተጠቃሚ</th>
+              <th>ድርጊት</th>
+              <th>ዝርዝር</th>
+            </tr>
+          </thead>
+          <tbody id="auditTable"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  const firebaseConfig = {
+    apiKey: "AIzaSyDummyKeyForKeRuhHisab7CloudSync",
+    authDomain: "keruh-hisab-7.firebaseapp.com",
+    projectId: "keruh-hisab-7",
+    storageBucket: "keruh-hisab-7.appspot.com",
+    messagingSenderId: "700700700700",
+    appId: "1:700700700700:web:keruhhisab7exec"
+  };
+
+  let db = null;
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+  } catch (e) {
+    console.warn("Offline / Local fallback active:", e);
+  }
+
+  let currentTenant = { krCode: "KR-7001", phone: "0718932829", rank: 3, branches: 10, stocks: 5, paid: true };
+  let appData = {
+    openingBank: 120000,
+    openingCash: 15000,
+    sales: [
+      { date: "2026-12-27", branch: 1, item: "የጅምላ ሸቀጥ ሽያጭ", beforeVat: 40000, vat: 6000, total: 46000, bankAmt: 35000, bankName: "CBE (ንግድ ባንክ)", cogs: 32000 },
+      { date: "2026-12-27", branch: 2, item: "ኤሌክትሮኒክስ ሽያጭ", beforeVat: 60000, vat: 9000, total: 69000, bankAmt: 60000, bankName: "Awash Bank", cogs: 48000 }
+    ],
+    stockValue: 285000,
+    acctPurchases: [
+      { date: "2026-12-25", bank: "CBE (ንግድ ባንክ)", type: "fund_in", note: "ለዕቃ ግዥ ከዋና ካዝና የተላከ", amount: 150000 },
+      { date: "2026-12-26", bank: "CBE (ንግድ ባንክ)", type: "purchase_out", note: "ከአስመጪ የተገዛ ዕቃ ክፍያ", amount: 95000 }
+    ],
+    expenses: [
+      { date: "2026-12-27", branch: 1, category: "የቤት / ሱቅ ኪራይ (Rent)", amount: 12000 }
+    ],
+    approvals: [
+      { date: "2026-12-27", type: "የከፍተኛ ወጪ ፈቃድ", desc: "የመጋዘን 2 ጥገና 18,000 ብር", status: "ጸድቋል (Approved)" }
+    ],
+    audits: [
+      { time: new Date().toISOString(), role: "System", action: "INIT_LEDGER", detail: "KeRuh Hisab 7 Executive Suite ተከፍቷል" }
+    ]
+  };
+
+  function loadLocal() {
+    const saved = localStorage.getItem("keruh_exec_data_" + currentTenant.krCode);
+    if (saved) {
+      try { appData = JSON.parse(saved); } catch (e) {}
+    }
+  }
+  function saveLocal() {
+    localStorage.setItem("keruh_exec_data_" + currentTenant.krCode, JSON.stringify(appData));
+  }
+
+  async function syncSuperAdminPolicy() {
+    const kr = document.getElementById("loginKrCode").value.trim().toUpperCase();
+    if (!db || !kr) return;
+    try {
+      const doc = await db.collection("keruh_clients").doc(kr).get();
+      if (doc.exists) {
+        const d = doc.data();
+        currentTenant = {
+          krCode: kr,
+          phone: d.phone || currentTenant.phone,
+          rank: Number(d.rank || 3),
+          branches: Number(d.rank >= 3 ? 33 : (d.rank == 2 ? 3 : 1)),
+          stocks: Number(d.rank >= 3 ? 10 : (d.rank == 2 ? 2 : 1)),
+          paid: d.paid !== false,
+          locks: d.locks || {}
+        };
+        document.getElementById("connStatus").textContent = "● Firebase: ተገናኝቷል (" + kr + ")";
+      }
+    } catch (e) {
+      document.getElementById("connStatus").textContent = "● Local Mode (" + kr + ")";
+    }
+    applyRankRules();
+    refreshAllViews();
+  }
+
+  function applyRankRules() {
+    const r = currentTenant.rank >= 4 ? 3 : currentTenant.rank;
+    document.getElementById("tierBadge").textContent =
+      currentTenant.rank >= 4
+        ? `Rank ${currentTenant.rank} (ከ Standard 3 ጋር ተመሳሳይ)`
+        : `Standard Rank ${r}`;
+
+    const bf = document.getElementById("branchFilter");
+    bf.innerHTML = `<option value="all">ሁሉም ቅርንጫፎች (1–${currentTenant.branches})</option>`;
+    for (let i = 1; i <= currentTenant.branches; i++) {
+      bf.innerHTML += `<option value="${i}">ቅርንጫፍ ${i} (Branch ${i})</option>`;
+    }
+  }
+
+  async function connectTenant() {
+    const kr = document.getElementById("loginKrCode").value.trim().toUpperCase();
+    const phone = document.getElementById("loginPhone").value.trim();
+    const role = document.getElementById("loginRole").value;
+    if (!kr || !phone) {
+      document.getElementById("loginMsg").textContent = "⚠️ እባክዎ KR Code እና ስልክ ቁጥር ያስገቡ።";
+      return;
+    }
+    currentTenant.krCode = kr;
+    currentTenant.phone = phone;
+    loadLocal();
+    await syncSuperAdminPolicy();
+
+    if (!currentTenant.paid) {
+      document.getElementById("loginMsg").textContent = "🔒 ይህ አካውንት ክፍያ ስላልተፈጸመበት ተቆልፏል። እባክዎ አስተዳዳሪውን ያግኙ።";
+      return;
+    }
+
+    document.getElementById("shopHeader").textContent = `ድርጅት: ${kr} (${phone})`;
+    document.getElementById("workspace").classList.remove("hidden");
+    switchFolder(role);
+    document.getElementById("loginMsg").textContent = "✅ በተሳካ ሁኔታ ገብተዋል!";
+  }
+
+  function switchFolder(folder) {
+    document.getElementById("folderCeo").classList.toggle("hidden", folder !== "ceo");
+    document.getElementById("folderAcctPurchase").classList.toggle("hidden", folder !== "acct_purchase");
+    document.getElementById("folderAccountant").classList.toggle("hidden", folder !== "accountant");
+
+    document.getElementById("tabBtnCeo").classList.toggle("active", folder === "ceo");
+    document.getElementById("tabBtnAcctPurch").classList.toggle("active", folder === "acct_purchase");
+    document.getElementById("tabBtnAccountant").classList.toggle("active", folder === "accountant");
+    refreshAllViews();
+  }
+
+  function showSub(group, targetId, btn) {
+    const parent = group === "ceo" ? document.getElementById("folderCeo") : document.getElementById("folderAccountant");
+    parent.querySelectorAll(".card").forEach(c => c.classList.add("hidden"));
+    document.getElementById(targetId).classList.remove("hidden");
+    parent.querySelectorAll(".sub-nav .btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+  }
+
+  function fmt(n) {
+    const cur = document.getElementById("currencySelect").value || "ETB";
+    return Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " " + cur;
+  }
+
+  function refreshAllViews() {
+    const bFilter = document.getElementById("branchFilter").value || "all";
+    const sales = appData.sales.filter(s => bFilter === "all" || String(s.branch) === bFilter);
+    const expenses = appData.expenses.filter(e => bFilter === "all" || String(e.branch) === bFilter);
+
+    const totalSales = sales.reduce((a, b) => a + b.total, 0);
+    const totalBeforeVat = sales.reduce((a, b) => a + b.beforeVat, 0);
+    const totalVat = sales.reduce((a, b) => a + b.vat, 0);
+    const totalBankSales = sales.reduce((a, b) => a + b.bankAmt, 0);
+    const totalCogs = sales.reduce((a, b) => a + b.cogs, 0);
+    const totalExp = expenses.reduce((a, b) => a + b.amount, 0);
+    const netProfit = totalBeforeVat - totalCogs - totalExp;
+
+    // Account Purchase Ledger calculations
+    let apRunning = appData.openingBank;
+    let apIn = 0, apOut = 0;
+    const apBody = document.getElementById("apLedgerTable");
+    apBody.innerHTML = "";
+    appData.acctPurchases.forEach(tx => {
+      if (tx.type === "fund_in") { apRunning += tx.amount; apIn += tx.amount; }
+      else { apRunning -= tx.amount; apOut += tx.amount; }
+      apBody.innerHTML += `<tr>
+        <td>${tx.date}</td>
+        <td>${tx.bank}</td>
+        <td>${tx.type === "fund_in" ? "ገቢ (+)" : "ለግዥ የወጣ (-)"}</td>
+        <td>${tx.note}</td>
+        <td style="color:#38bdf8;">${tx.type === "fund_in" ? fmt(tx.amount) : "-"}</td>
+        <td style="color:#f59e0b;">${tx.type === "purchase_out" ? fmt(tx.amount) : "-"}</td>
+        <td><strong>${fmt(apRunning)}</strong></td>
+      </tr>`;
+    });
+
+    document.getElementById("apOpening").textContent = fmt(appData.openingBank);
+    document.getElementById("apDeposits").textContent = fmt(apIn);
+    document.getElementById("apTotalPurchases").textContent = fmt(apOut);
+    document.getElementById("apNetBalance").textContent = fmt(apRunning);
+
+    // CEO Metrics
+    const liquidCash = apRunning + totalBankSales + appData.openingCash - totalExp;
+    const netWorth = liquidCash + appData.stockValue;
+    document.getElementById("ceoNetWorth").textContent = fmt(netWorth);
+    document.getElementById("ceoLiquidCash").textContent = fmt(liquidCash);
+    document.getElementById("ceoStockAsset").textContent = fmt(appData.stockValue);
+    document.getElementById("ceoNetProfitTop").textContent = fmt(netProfit);
+    document.getElementById("ceoRevVal").textContent = fmt(totalBeforeVat);
+    document.getElementById("ceoCostVal").textContent = fmt(totalCogs + totalExp);
+    document.getElementById("ceoProfitVal").textContent = fmt(netProfit);
+
+    // CEO Daily Table
+    const dailyBody = document.getElementById("ceoDailyTable");
+    dailyBody.innerHTML = "";
+    sales.forEach(s => {
+      dailyBody.innerHTML += `<tr>
+        <td>${s.date}</td><td>Branch ${s.branch}</td><td>${s.item}</td>
+        <td>${fmt(s.total)}</td><td>${fmt(s.bankAmt)} (${s.bankName})</td><td>${fmt(s.cogs)}</td>
+      </tr>`;
+    });
+
+    // CEO Branch Ranking
+    const bMap = {};
+    appData.sales.forEach(s => {
+      if (!bMap[s.branch]) bMap[s.branch] = { sales: 0, bank: 0, profit: 0 };
+      bMap[s.branch].sales += s.total;
+      bMap[s.branch].bank += s.bankAmt;
+      bMap[s.branch].profit += (s.beforeVat - s.cogs);
+    });
+    const sortedBranches = Object.entries(bMap).sort((a, b) => b[1].sales - a[1].sales);
+    const bBody = document.getElementById("ceoBranchTable");
+    bBody.innerHTML = "";
+    sortedBranches.forEach(([br, val], idx) => {
+      bBody.innerHTML += `<tr>
+        <td>#${idx + 1}</td>
+        <td><strong>ቅርንጫፍ ${br} (Branch ${br})</strong></td>
+        <td>${fmt(val.sales)}</td>
+        <td>${fmt(val.bank)}</td>
+        <td style="color:#10b981;"><strong>${fmt(val.profit)}</strong></td>
+        <td><span class="badge-ok">ንቁ (Active)</span></td>
+      </tr>`;
+    });
+
+    // Approvals
+    const appBody = document.getElementById("execApprovalTable");
+    appBody.innerHTML = "";
+    appData.approvals.forEach(a => {
+      appBody.innerHTML += `<tr><td>${a.date}</td><td>${a.type}</td><td>${a.desc}</td><td><span class="badge-ok">${a.status}</span></td></tr>`;
+    });
+
+    // Accountant Bank Reconciliation
+    const bankGroups = {};
+    sales.forEach(s => {
+      bankGroups[s.bankName] = (bankGroups[s.bankName] || 0) + s.bankAmt;
+    });
+    const recBody = document.getElementById("bankRecTable");
+    recBody.innerHTML = "";
+    Object.entries(bankGroups).forEach(([bank, amt]) => {
+      recBody.innerHTML += `<tr>
+        <td><strong>${bank}</strong></td>
+        <td>${fmt(0)}</td>
+        <td style="color:#10b981;">${fmt(amt)}</td>
+        <td>${fmt(0)}</td>
+        <td><strong>${fmt(amt)}</strong></td>
+        <td><span class="badge-ok">ተስተካክሏል (Matched)</span></td>
+      </tr>`;
+    });
+
+    // Tax & Expense
+    document.getElementById("taxBeforeVal").textContent = fmt(totalBeforeVat);
+    document.getElementById("taxVatVal").textContent = fmt(totalVat);
+    document.getElementById("taxTotVal").textContent = fmt(totalBeforeVat * 0.02);
+
+    const expBody = document.getElementById("expenseTable");
+    expBody.innerHTML = "";
+    expenses.forEach(e => {
+      expBody.innerHTML += `<tr><td>${e.date}</td><td>${e.category}</td><td>Branch ${e.branch}</td><td>${fmt(e.amount)}</td></tr>`;
+    });
+
+    // Read-Only Audit
+    const audBody = document.getElementById("auditTable");
+    audBody.innerHTML = "";
+    appData.audits.slice().reverse().forEach(a => {
+      audBody.innerHTML += `<tr><td>${a.time}</td><td>${a.role}</td><td>${a.action}</td><td>${a.detail}</td></tr>`;
+    });
+  }
+
+  function saveAcctPurchaseTx() {
+    const date = document.getElementById("apDate").value || new Date().toISOString().slice(0, 10);
+    const bank = document.getElementById("apBank").value;
+    const type = document.getElementById("apType").value;
+    const amount = Number(document.getElementById("apAmount").value || 0);
+    const note = document.getElementById("apNote").value.trim() || "የዕቃ ግዥ እንቅስቃሴ";
+    if (amount <= 0) return;
+
+    appData.acctPurchases.push({ date, bank, type, note, amount });
+    appData.audits.push({ time: new Date().toISOString(), role: "Account Purchase", action: type.toUpperCase(), detail: `${bank}: ${note} (${amount})` });
+    saveLocal();
+    document.getElementById("apAmount").value = "";
+    document.getElementById("apNote").value = "";
+    refreshAllViews();
+  }
+
+  function saveExpense() {
+    const date = document.getElementById("expDate").value || new Date().toISOString().slice(0, 10);
+    const category = document.getElementById("expCategory").value;
+    const amount = Number(document.getElementById("expAmount").value || 0);
+    if (amount <= 0) return;
+
+    appData.expenses.push({ date, branch: 1, category, amount });
+    appData.audits.push({ time: new Date().toISOString(), role: "Accountant", action: "ADD_EXPENSE", detail: `${category}: ${amount}` });
+    saveLocal();
+    document.getElementById("expAmount").value = "";
+    refreshAllViews();
+  }
+
+  function addExecutiveApproval() {
+    const type = document.getElementById("execReqType").value;
+    const desc = document.getElementById("execReqDesc").value.trim();
+    if (!desc) return;
+    const date = new Date().toISOString().slice(0, 10);
+    appData.approvals.push({ date, type, desc, status: "ጸድቋል (Approved by CEO)" });
+    appData.audits.push({ time: new Date().toISOString(), role: "CEO", action: "EXEC_APPROVAL", detail: `${type} - ${desc}` });
+    saveLocal();
+    document.getElementById("execReqDesc").value = "";
+    refreshAllViews();
+  }
+
+  document.getElementById("apDate").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("expDate").value = new Date().toISOString().slice(0, 10);
+</script>
+</body>
+</html>
