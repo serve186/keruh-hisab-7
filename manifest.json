@@ -1,18 +1,37 @@
 {
+  "id": "/keruh-hisab-7/",
   "name": "KeRuh Hisab 7",
   "short_name": "KeRuh 7",
-  "description": "Global Enterprise Business & Financial Management System",
-  "start_url": "./index.html",
+  "description": "KeRuh Hisab 7 - Enterprise Multi-Branch Accounting, Inventory & Cash Register Management System",
+  "start_url": "/keruh-hisab-7/index.html",
+  "scope": "/keruh-hisab-7/",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#064E3B",
   "theme_color": "#064E3B",
-  "orientation": "portrait-primary",
+  "categories": [
+    "business",
+    "finance",
+    "productivity"
+  ],
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/3135/3135706.png",
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
